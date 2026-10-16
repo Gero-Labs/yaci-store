@@ -172,8 +172,14 @@ public class ScriptUtil {
             return null;
 
         try {
-            // The datum hash is blake2b-256 of the original bytes; a decode + re-encode can change them (e.g. map key order)
-            return HexUtil.encodeHexString(Blake2bUtil.blake2bHash256(HexUtil.decodeHexString(datumCbor)));
+            byte[] originalBytes = HexUtil.decodeHexString(datumCbor);
+            DataItem[] dataItems = CborSerializationUtil.deserialize(originalBytes);
+            if (dataItems.length != 1)
+                throw new IllegalArgumentException("Datum must contain exactly one CBOR item");
+            PlutusData.deserialize(dataItems[0]); // Validate without reconstructing the bytes to hash.
+
+            // Ledger Data/BinaryData hashes the original memoized CBOR, including map order.
+            return HexUtil.encodeHexString(Blake2bUtil.blake2bHash256(originalBytes));
         } catch (Exception e) {
             log.error("Unable to deserialize and calculate datumhash for : " + datumCbor, e);
             return null;

@@ -198,7 +198,8 @@ public class BFAssetStorageReaderImpl implements BFAssetStorageReader {
      */
     @Override
     public Optional<BFAssetInfo> findAssetInfo(String unit) {
-        Condition assetCondition = buildAssetCondition(unit);
+        // Ledger mint maps omit zero quantities; stored raw zero rows are not logical mint/burn events.
+        Condition assetCondition = buildAssetCondition(unit).and(ASSETS.QUANTITY.ne(0L));
 
         var initialMintTxQuery = dsl.select(ASSETS.TX_HASH)
                 .from(ASSETS)
@@ -260,7 +261,8 @@ public class BFAssetStorageReaderImpl implements BFAssetStorageReader {
 
         var query = dsl.select(ASSETS.TX_HASH, ASSETS.MINT_TYPE, ASSETS.QUANTITY)
                 .from(ASSETS)
-                .where(buildAssetCondition(unit))
+                // Zero-quantity mint entries are not mint or burn events; Blockfrost leaves them out.
+                .where(buildAssetCondition(unit).and(ASSETS.QUANTITY.ne(0L)))
                 .orderBy(slotOrder, txIndexOrder, txHashOrder)
                 .limit(count)
                 .offset(offset);

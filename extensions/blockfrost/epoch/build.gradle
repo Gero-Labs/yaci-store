@@ -12,6 +12,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 
     testImplementation 'com.h2database:h2'
+    testRuntimeOnly "org.postgresql:postgresql:${postgresDriverVersion}"
 }
 
 publishing {

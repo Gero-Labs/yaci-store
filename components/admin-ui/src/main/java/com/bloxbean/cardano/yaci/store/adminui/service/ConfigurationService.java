@@ -405,6 +405,7 @@ public class ConfigurationService {
                 putBooleanProperty(accountProps, "store.account.address-tx-amount-exclude-zero-token-amount", accountPrefix, accountDefaults);
                 putBooleanProperty(accountProps, "store.account.content-aware-rollback", accountPrefix, accountDefaults);
                 putBooleanProperty(accountProps, "store.account.current-balance-enabled", accountPrefix, accountDefaults);
+                putValueProperty(accountProps, "store.account.balance-save-timeout-seconds", accountPrefix, accountDefaults);
             }
             sections.add(ConfigSectionDto.builder()
                     .name("Account Store")

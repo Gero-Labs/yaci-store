@@ -15,6 +15,7 @@ import com.bloxbean.cardano.yaci.store.utxo.storage.impl.repository.UtxoReposito
 import lombok.extern.slf4j.Slf4j;
 import org.jooq.DSLContext;
 import org.jooq.JSON;
+import org.jooq.SQLDialect;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -190,30 +191,23 @@ public class UtxoStorageImpl implements UtxoStorage {
                                 .set(ADDRESS_UTXO.BLOCK, addressUtxo.getBlockNumber())
                                 .set(ADDRESS_UTXO.BLOCK_TIME, addressUtxo.getBlockTime())
                                 .set(ADDRESS_UTXO.UPDATE_DATETIME, localDateTime)
-                                .onDuplicateKeyUpdate()
-                                .set(ADDRESS_UTXO.TX_INDEX, addressUtxo.getTxIndex())
-                                .set(ADDRESS_UTXO.SLOT, addressUtxo.getSlot())
-                                .set(ADDRESS_UTXO.BLOCK_HASH, addressUtxo.getBlockHash())
-                                .set(ADDRESS_UTXO.EPOCH, addressUtxo.getEpoch())
-                                .set(ADDRESS_UTXO.LOVELACE_AMOUNT, addressUtxo.getLovelaceAmount() != null ? addressUtxo.getLovelaceAmount().longValue() : 0L)
-                                .set(ADDRESS_UTXO.AMOUNTS, JSON.valueOf(JsonUtil.getJson(addressUtxo.getAmounts())))
-                                .set(ADDRESS_UTXO.DATA_HASH, addressUtxo.getDataHash())
-                                .set(ADDRESS_UTXO.INLINE_DATUM, addressUtxo.getInlineDatum())
-                                .set(ADDRESS_UTXO.OWNER_ADDR, addressUtxo.getOwnerAddr())
-                                .set(ADDRESS_UTXO.OWNER_ADDR_FULL, addressUtxo.getOwnerAddrFull())
-                                .set(ADDRESS_UTXO.OWNER_STAKE_ADDR, addressUtxo.getOwnerStakeAddr())
-                                .set(ADDRESS_UTXO.OWNER_PAYMENT_CREDENTIAL, addressUtxo.getOwnerPaymentCredential())
-                                .set(ADDRESS_UTXO.OWNER_STAKE_CREDENTIAL, addressUtxo.getOwnerStakeCredential())
-                                .set(ADDRESS_UTXO.SCRIPT_REF, addressUtxo.getScriptRef())
-                                .set(ADDRESS_UTXO.REFERENCE_SCRIPT_HASH, addressUtxo.getReferenceScriptHash())
-                                .set(ADDRESS_UTXO.IS_COLLATERAL_RETURN, addressUtxo.getIsCollateralReturn())
-                                .set(ADDRESS_UTXO.BLOCK, addressUtxo.getBlockNumber())
-                                .set(ADDRESS_UTXO.BLOCK_TIME, addressUtxo.getBlockTime())
-                                .set(ADDRESS_UTXO.UPDATE_DATETIME, localDateTime)).toList();
+                                .onDuplicateKeyUpdate().setAllToExcluded()
+                                .where(ADDRESS_UTXO.SLOT.isNull().or(ADDRESS_UTXO.SLOT.gt(addressUtxo.getSlot()))
+                                        .or(ADDRESS_UTXO.SLOT.eq(addressUtxo.getSlot()).and(
+                                                ADDRESS_UTXO.TX_INDEX.isNull().or(ADDRESS_UTXO.TX_INDEX.ge(addressUtxo.getTxIndex()))))))
+                .toList();
 
-        dsl.batch(inserts).execute();
-
-        addressUtxoList.forEach(utxoCache::add);
+        int[] affected = dsl.batch(inserts).execute();
+        // On PostgreSQL a conditional upsert reports one only for the placement it actually wrote.
+        // With an ambiguous batch count, the next lookup must read the winning row.
+        for (int i = 0; i < addressUtxoList.size(); i++) {
+            var utxo = addressUtxoList.get(i);
+            if (dsl.dialect().family() == SQLDialect.POSTGRES && affected[i] == 1) {
+                utxoCache.add(utxo);
+            } else {
+                utxoCache.invalidate(utxo.getTxHash(), utxo.getOutputIndex());
+            }
+        }
     }
 
     @Override
@@ -233,7 +227,9 @@ public class UtxoStorageImpl implements UtxoStorage {
                                 .set(TX_INPUT.SPENT_BLOCK_TIME, spentOutput.getSpentBlockTime())
                                 .set(TX_INPUT.SPENT_EPOCH, spentOutput.getSpentEpoch())
                                 .set(TX_INPUT.SPENT_TX_HASH, spentOutput.getSpentTxHash())
-                                .onDuplicateKeyIgnore())
+                                .onDuplicateKeyUpdate().setAllToExcluded()
+                                .where(TX_INPUT.SPENT_AT_SLOT.gt(spentOutput.getSpentAtSlot())
+                                        .and(TX_INPUT.SPENT_TX_HASH.eq(spentOutput.getSpentTxHash()))))
                                 .toList();
 
         dsl.batch(inserts).execute();

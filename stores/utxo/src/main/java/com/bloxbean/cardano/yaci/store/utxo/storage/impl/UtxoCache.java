@@ -50,6 +50,10 @@ public class UtxoCache { //TODO -- auto expiry
         return new Tuple<>(foundList, notFoundList);
     }
 
+    public void invalidate(String txHash, int outputIndex) {
+        utxoCache.remove(getUtxoKey(txHash, outputIndex));
+    }
+
     public List<AddressUtxo> getAll() {
         return new ArrayList<>(utxoCache.values());
     }

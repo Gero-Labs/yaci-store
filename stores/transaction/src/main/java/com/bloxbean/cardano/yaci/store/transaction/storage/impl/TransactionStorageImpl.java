@@ -4,14 +4,12 @@ import com.bloxbean.cardano.yaci.store.plugin.aspect.Plugin;
 import com.bloxbean.cardano.yaci.store.transaction.domain.Txn;
 import com.bloxbean.cardano.yaci.store.transaction.storage.TransactionStorage;
 import com.bloxbean.cardano.yaci.store.transaction.storage.impl.mapper.TxnMapper;
-import com.bloxbean.cardano.yaci.store.transaction.storage.impl.model.TxnEntity;
 import com.bloxbean.cardano.yaci.store.transaction.storage.impl.repository.TxnEntityRepository;
 import lombok.RequiredArgsConstructor;
 import org.jooq.DSLContext;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static com.bloxbean.cardano.yaci.store.transaction.jooq.Tables.TRANSACTION;
 
@@ -27,10 +25,11 @@ public class TransactionStorageImpl implements TransactionStorage {
     @Plugin(key = PLUGIN_TRANSACTION_SAVE)
     @Transactional
     public void saveAll(List<Txn> txnList) {
-        List<TxnEntity> txnEntities = txnList.stream()
-                .map(mapper::toTxnEntity)
-                .collect(Collectors.toList());
-        txnEntityRepository.saveAll(txnEntities);
+        for (Txn txn : txnList) {
+            if (txnEntityRepository.claimPosition(txn.getTxHash(), txn.getSlot(), txn.getTxIndex()) > 0) {
+                txnEntityRepository.save(mapper.toTxnEntity(txn));
+            }
+        }
     }
 
     @Override

@@ -110,9 +110,9 @@ public class TransactionProcessor {
             Txn txn = Txn.builder()
                     .txHash(transaction.getTxHash())
                     .blockHash(event.getMetadata().getBlockHash())
-                    .blockNumber(transaction.getBlockNumber())
+                    .blockNumber(event.getMetadata().getBlock())
                     .blockTime(event.getMetadata().getBlockTime())
-                    .slot(transaction.getSlot())
+                    .slot(event.getMetadata().getSlot())
                     .txIndex(txIndex.getAndIncrement())
                     .epoch(event.getMetadata().getEpochNumber())
                     .inputs(inputs)
@@ -134,7 +134,7 @@ public class TransactionProcessor {
                     .build();
 
             if (collectCbor) {
-                collectTransactionCbor(transaction, txnCborList);
+                collectTransactionCbor(transaction, event.getMetadata().getSlot(), txnCborList);
             }
 
             if (fee == null && transaction.isInvalid()) { //will be resolved in pre-commit event as it can't be resolved now due to parallel processing.
@@ -278,7 +278,7 @@ public class TransactionProcessor {
         return null;
     }
 
-    private void collectTransactionCbor(Transaction transaction, List<TxnCbor> txnCborList) {
+    private void collectTransactionCbor(Transaction transaction, long slot, List<TxnCbor> txnCborList) {
         if (transaction == null || transaction.getBody() == null) {
             return;
         }
@@ -312,7 +312,7 @@ public class TransactionProcessor {
                 .txHash(transaction.getTxHash())
                 .cborData(cborData)
                 .cborSize(cborData.length)
-                .slot(transaction.getSlot())
+                .slot(slot)
                 .build());
     }
 

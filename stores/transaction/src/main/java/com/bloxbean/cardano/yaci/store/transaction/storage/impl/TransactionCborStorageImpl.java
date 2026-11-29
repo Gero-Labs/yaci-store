@@ -22,10 +22,17 @@ public class TransactionCborStorageImpl implements TransactionCborStorage {
             return;
         }
 
-        txnCborList.stream()
+        var withBytes = txnCborList.stream()
                 .filter(tx -> tx.getCborData() != null && tx.getCborData().length > 0)
-                .forEach(tx -> txnCborRepository.saveAtFirstSlot(
-                        tx.getTxHash(), tx.getCborData(), tx.getCborSize(), tx.getSlot()));
+                .toList();
+        if (withBytes.isEmpty()) {
+            return;
+        }
+        // A queued envelope must be visible to the first-slot check on the same hash.
+        txnCborRepository.flush();
+        for (TxnCbor tx : withBytes) {
+            txnCborRepository.saveAtFirstSlot(tx.getTxHash(), tx.getCborData(), tx.getCborSize(), tx.getSlot());
+        }
     }
 
     @Override

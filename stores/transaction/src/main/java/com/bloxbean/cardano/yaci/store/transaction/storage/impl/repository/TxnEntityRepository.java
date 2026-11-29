@@ -1,9 +1,12 @@
 package com.bloxbean.cardano.yaci.store.transaction.storage.impl.repository;
 
 import com.bloxbean.cardano.yaci.store.transaction.storage.impl.model.TxnEntity;
+import jakarta.persistence.QueryHint;
+import org.hibernate.jpa.HibernateHints;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigInteger;
@@ -15,6 +18,7 @@ public interface TxnEntityRepository extends JpaRepository<TxnEntity, String> {
 
     // Claim the earliest position under the row lock before Hibernate writes the mapped payload.
     @Modifying
+    @QueryHints(@QueryHint(name = HibernateHints.HINT_FLUSH_MODE, value = "COMMIT"))
     @Query("""
             insert into TxnEntity as stored (txHash, slot, txIndex)
             values (:hash, :slot, :index)

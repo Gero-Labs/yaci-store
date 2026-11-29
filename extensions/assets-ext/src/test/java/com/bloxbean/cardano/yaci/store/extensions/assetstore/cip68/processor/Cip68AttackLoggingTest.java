@@ -17,6 +17,7 @@ import com.bloxbean.cardano.yaci.store.common.domain.Amt;
 import com.bloxbean.cardano.yaci.store.events.EventMetadata;
 import com.bloxbean.cardano.yaci.store.extensions.assetstore.cip68.metrics.Cip68Metrics;
 import com.bloxbean.cardano.yaci.store.extensions.assetstore.cip68.model.Cip68Constants;
+import com.bloxbean.cardano.yaci.store.extensions.assetstore.cip68.model.ParseOutcome;
 import com.bloxbean.cardano.yaci.store.extensions.assetstore.cip68.parser.Cip68DatumParser;
 import com.bloxbean.cardano.yaci.store.extensions.assetstore.cip68.service.Cip68TokenService;
 import com.bloxbean.cardano.yaci.store.extensions.assetstore.cip68.storage.impl.repository.Cip68MetadataRepository;
@@ -45,6 +46,7 @@ class Cip68AttackLoggingTest {
     private static final String TX_HASH = "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890";
 
     private Cip68Processor processor;
+    private Cip68DatumParser parser;
     private final List<ListAppender<ILoggingEvent>> appenders = new ArrayList<>();
     private ListAppender<ILoggingEvent> logs;
 
@@ -52,7 +54,8 @@ class Cip68AttackLoggingTest {
     void setUp() {
         Cip68Metrics metrics = Cip68Metrics.noop();
         Cip68MetadataRepository repository = mock(Cip68MetadataRepository.class);
-        processor = new Cip68Processor(new Cip68TokenService(repository), new Cip68DatumParser(metrics), repository, metrics);
+        parser = new Cip68DatumParser(metrics);
+        processor = new Cip68Processor(new Cip68TokenService(repository), parser, repository, metrics);
         logs = new ListAppender<>();
         logs.start();
         for (Class<?> c : new Class<?>[]{Cip68Processor.class, Cip68DatumParser.class}) {
@@ -112,14 +115,14 @@ class Cip68AttackLoggingTest {
     }
 
     @Test
-    void aDatumNestedTooDeeplyToDecodeIsLoggedWithTheTokenAndAShortenedDatum() {
-        // 20,000 levels of one-element lists: deeper than the decoder's stack allows
+    void aDeeplyNestedListInTheMetadataFieldIsIgnoredWithoutAWarning() {
+        // This list decodes successfully. CIP-68 requires a map in the first field.
         String hex = "d8799f" + "9f".repeat(20_000) + "01" + "ff".repeat(20_000) + "01ff";
 
+        assertThat(parser.parseDetailed(hex, null)).isInstanceOf(ParseOutcome.NotCip68.class);
         processor.processTransaction(event(hex, "01"));
 
-        assertThat(warnings()).singleElement().satisfies(w -> assertThat(w)
-                .contains(POLICY).contains("000643b001").contains("looks like an attack").contains("..."));
+        assertThat(warnings()).isEmpty();
     }
 
     // ---------- helpers ----------

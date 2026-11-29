@@ -58,6 +58,10 @@ public class UtxoCache { //TODO -- auto expiry
         return utxoCache.size();
     }
 
+    void invalidate(String txHash, int outputIndex) {
+        utxoCache.remove(getUtxoKey(txHash, outputIndex));
+    }
+
     public void clear() {
         if (log.isDebugEnabled())
             log.debug("Clearing UTXO cache : " + utxoCache.size());

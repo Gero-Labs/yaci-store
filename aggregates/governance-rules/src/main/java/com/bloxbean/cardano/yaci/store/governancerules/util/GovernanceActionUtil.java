@@ -56,6 +56,7 @@ public class GovernanceActionUtil {
         }
         final Map<Credential, Long> newMembersAndTerms = updateCommittee.getNewMembersAndTerms();
         if (newMembersAndTerms != null) {
+            // Terms are CBOR uint64 decoded into a long, so compare them unsigned.
             return newMembersAndTerms.values().stream().allMatch(term -> term != null
                     && Long.compareUnsigned(term, (long) currentEpoch + committeeMaxTermLength) <= 0);
         }

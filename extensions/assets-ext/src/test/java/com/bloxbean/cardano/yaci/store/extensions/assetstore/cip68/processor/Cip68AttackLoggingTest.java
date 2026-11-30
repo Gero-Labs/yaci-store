@@ -46,7 +46,6 @@ class Cip68AttackLoggingTest {
     private static final String TX_HASH = "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890";
 
     private Cip68Processor processor;
-    private Cip68DatumParser parser;
     private final List<ListAppender<ILoggingEvent>> appenders = new ArrayList<>();
     private ListAppender<ILoggingEvent> logs;
 
@@ -54,8 +53,7 @@ class Cip68AttackLoggingTest {
     void setUp() {
         Cip68Metrics metrics = Cip68Metrics.noop();
         Cip68MetadataRepository repository = mock(Cip68MetadataRepository.class);
-        parser = new Cip68DatumParser(metrics);
-        processor = new Cip68Processor(new Cip68TokenService(repository), parser, repository, metrics);
+        processor = new Cip68Processor(new Cip68TokenService(repository), new Cip68DatumParser(metrics), repository, metrics);
         logs = new ListAppender<>();
         logs.start();
         for (Class<?> c : new Class<?>[]{Cip68Processor.class, Cip68DatumParser.class}) {
@@ -116,10 +114,11 @@ class Cip68AttackLoggingTest {
 
     @Test
     void aDeeplyNestedListInTheMetadataFieldIsIgnoredWithoutAWarning() {
-        // This list decodes successfully. CIP-68 requires a map in the first field.
+        // 20,000 levels of one-element lists: CCL 0.8.0-pre8 decodes it, and CIP-68 needs a map in the first field
         String hex = "d8799f" + "9f".repeat(20_000) + "01" + "ff".repeat(20_000) + "01ff";
 
-        assertThat(parser.parseDetailed(hex, null)).isInstanceOf(ParseOutcome.NotCip68.class);
+        assertThat(new Cip68DatumParser(Cip68Metrics.noop()).parseDetailed(hex, null))
+                .isInstanceOf(ParseOutcome.NotCip68.class);
         processor.processTransaction(event(hex, "01"));
 
         assertThat(warnings()).isEmpty();

@@ -2,14 +2,12 @@ package com.bloxbean.cardano.yaci.store.transaction.storage.impl;
 
 import com.bloxbean.cardano.yaci.store.transaction.domain.TxnCbor;
 import com.bloxbean.cardano.yaci.store.transaction.storage.TransactionCborStorage;
-import com.bloxbean.cardano.yaci.store.transaction.storage.impl.model.TxnCborEntity;
 import com.bloxbean.cardano.yaci.store.transaction.storage.impl.repository.TxnCborRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @RequiredArgsConstructor
 @Slf4j
@@ -24,21 +22,17 @@ public class TransactionCborStorageImpl implements TransactionCborStorage {
             return;
         }
 
-        List<TxnCborEntity> cborEntities = txnCborList.stream()
-                .filter(txnCbor -> txnCbor.getCborData() != null && txnCbor.getCborData().length > 0)
-                .map(txnCbor -> TxnCborEntity.builder()
-                        .txHash(txnCbor.getTxHash())
-                        .cborData(txnCbor.getCborData())
-                        .cborSize(txnCbor.getCborSize())
-                        .slot(txnCbor.getSlot())
-                        .build())
-                .collect(Collectors.toList());
-
-        if (cborEntities.isEmpty()) {
+        var withBytes = txnCborList.stream()
+                .filter(tx -> tx.getCborData() != null && tx.getCborData().length > 0)
+                .toList();
+        if (withBytes.isEmpty()) {
             return;
         }
-
-        txnCborRepository.saveAll(cborEntities);
+        // A queued envelope must be visible to the first-slot check on the same hash.
+        txnCborRepository.flush();
+        for (TxnCbor tx : withBytes) {
+            txnCborRepository.saveAtFirstSlot(tx.getTxHash(), tx.getCborData(), tx.getCborSize(), tx.getSlot());
+        }
     }
 
     @Override

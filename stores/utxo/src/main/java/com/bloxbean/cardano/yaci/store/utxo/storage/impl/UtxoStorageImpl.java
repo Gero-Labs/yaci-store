@@ -24,14 +24,21 @@ import org.jooq.Query;
 import org.jooq.Table;
 import org.jooq.Record2;
 import org.jooq.Row2;
+import org.jooq.SQLDialect;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.HashSet;
@@ -42,6 +49,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static com.bloxbean.cardano.yaci.store.utxo.jooq.Tables.*;
+import static org.jooq.Records.mapping;
 import static org.jooq.impl.DSL.notExists;
 import static org.jooq.impl.DSL.row;
 import static org.jooq.impl.DSL.select;
@@ -63,7 +71,7 @@ import static org.jooq.impl.DSL.values;
  *   writes tx_input and remembers the spent keys;</li>
  *   <li>at commit, the outputs the batch did not spend are upserted into address_utxo_unspent, and
  *   the spent outputs created by earlier batches are deleted. An output created and spent within the
- *   batch, a large share during the initial sync, is never written. Nothing is read back: the outputs
+ *   batch, a large share during the initial sync, is never written. On ordinary PostgreSQL inserts the outputs
  *   are the objects {@link UtxoCache} holds until the commit anyway. The same transaction records the
  *   batch's last block as the block the table is kept to;</li>
  *   <li>a rollback deletes the rows created after the rollback point and restores the outputs
@@ -299,26 +307,63 @@ public class UtxoStorageImpl implements UtxoStorage {
                 .map(addressUtxo -> upsert(ADDRESS_UTXO, addressUtxo, localDateTime))
                 .toList();
 
-        dsl.batch(inserts).execute();
+        int[] counts = dsl.batch(inserts).execute();
+        List<AddressUtxo> written = writtenOutputs(addressUtxoList, counts);
 
         if (isUnspentTableEnabled()) {
             List<PendingOutput> genesisOutputs = new ArrayList<>();
             Map<UtxoKey, PendingOutput> added = new LinkedHashMap<>();
-            for (AddressUtxo addressUtxo : addressUtxoList) {
+            for (AddressUtxo addressUtxo : written) {
                 PendingOutput output = new PendingOutput(addressUtxo, localDateTime);
                 if (isGenesisOutput(addressUtxo)) {
                     genesisOutputs.add(output);
                 } else { //A later save of the same output (pointer-address resolution at commit) replaces it
                     UtxoKey key = new UtxoKey(addressUtxo.getTxHash(), addressUtxo.getOutputIndex());
-                    pendingOutputs.put(key, output);
                     added.put(key, output);
                 }
             }
-            forgetIfRolledBack(() -> added.forEach((key, output) -> removeIfSame(pendingOutputs, key, output)));
+            putPending(pendingOutputs, added);
             writeGenesisOutputs(genesisOutputs);
         }
 
-        addressUtxoList.forEach(utxoCache::add);
+        written.forEach(utxoCache::add);
+        PendingChanges.onRollback(() -> written.forEach(output ->
+                utxoCache.invalidate(output.getTxHash(), output.getOutputIndex())));
+    }
+
+    private record OutputPosition(String txHash, Integer outputIndex, Long slot, Integer txIndex, String blockHash) {
+        static OutputPosition of(AddressUtxo output) {
+            return new OutputPosition(output.getTxHash(), output.getOutputIndex(), output.getSlot(),
+                    output.getTxIndex(), output.getBlockHash());
+        }
+    }
+
+    private List<AddressUtxo> writtenOutputs(List<AddressUtxo> outputs, int[] counts) {
+        // PostgreSQL reports one for an insert or accepted update, zero for a rejected placement.
+        if (dsl.dialect().family() == SQLDialect.POSTGRES && counts.length == outputs.size()
+                && Arrays.stream(counts).allMatch(count -> count == 1))
+            return outputs;
+
+        // A driver can report success without a row count. Only publish placements present in history
+        // to the cache and the pending materialized outputs, including when a key repeats within this batch.
+        Set<OutputPosition> stored = new HashSet<>();
+        for (int from = 0; from < outputs.size(); from += UNSPENT_WRITE_BATCH_SIZE) {
+            var keys = outputs.subList(from, Math.min(from + UNSPENT_WRITE_BATCH_SIZE, outputs.size())).stream()
+                    .map(output -> row(output.getTxHash(), output.getOutputIndex())).toList();
+            stored.addAll(dsl.select(ADDRESS_UTXO.TX_HASH, ADDRESS_UTXO.OUTPUT_INDEX, ADDRESS_UTXO.SLOT,
+                            ADDRESS_UTXO.TX_INDEX, ADDRESS_UTXO.BLOCK_HASH)
+                    .from(ADDRESS_UTXO)
+                    .where(row(ADDRESS_UTXO.TX_HASH, ADDRESS_UTXO.OUTPUT_INDEX).in(keys))
+                    .fetch(mapping(OutputPosition::new)));
+        }
+        List<AddressUtxo> written = new ArrayList<>();
+        for (AddressUtxo output : outputs) {
+            if (stored.contains(OutputPosition.of(output)))
+                written.add(output);
+            else
+                utxoCache.invalidate(output.getTxHash(), output.getOutputIndex());
+        }
+        return written;
     }
 
     /** Genesis outputs are saved with slot -1, from the GenesisBlockEvent, before the first block. */
@@ -350,7 +395,7 @@ public class UtxoStorageImpl implements UtxoStorage {
 
     /**
      * Insert-or-update of one output into address_utxo or address_utxo_unspent, which have the same columns.
-     * An update overwrites every column, as the pointer-address resolution at commit re-saves outputs.
+     * At the winning placement, pointer-address resolution can still update every column.
      */
     private Query upsert(Table<?> table, AddressUtxoEntity addressUtxo, LocalDateTime localDateTime) {
         Map<Field<?>, Object> values = new LinkedHashMap<>();
@@ -374,12 +419,16 @@ public class UtxoStorageImpl implements UtxoStorage {
         values.put(table.field(ADDRESS_UTXO.BLOCK_TIME), addressUtxo.getBlockTime());
         values.put(table.field(ADDRESS_UTXO.UPDATE_DATETIME), localDateTime);
 
+        var slot = table.field(ADDRESS_UTXO.SLOT);
+        var index = table.field(ADDRESS_UTXO.TX_INDEX);
         return dsl.insertInto(table)
                 .set(table.field(ADDRESS_UTXO.TX_HASH), addressUtxo.getTxHash())
                 .set(table.field(ADDRESS_UTXO.OUTPUT_INDEX), addressUtxo.getOutputIndex())
                 .set(values)
                 .onDuplicateKeyUpdate()
-                .set(values);
+                .set(values)
+                .where(slot.isNull().or(slot.gt(addressUtxo.getSlot()))
+                        .or(slot.eq(addressUtxo.getSlot()).and(index.isNull().or(index.ge(addressUtxo.getTxIndex())))));
     }
 
     @Override
@@ -399,18 +448,19 @@ public class UtxoStorageImpl implements UtxoStorage {
                                 .set(TX_INPUT.SPENT_BLOCK_TIME, spentOutput.getSpentBlockTime())
                                 .set(TX_INPUT.SPENT_EPOCH, spentOutput.getSpentEpoch())
                                 .set(TX_INPUT.SPENT_TX_HASH, spentOutput.getSpentTxHash())
-                                .onDuplicateKeyIgnore())
+                                .onDuplicateKeyUpdate().setAllToExcluded()
+                                .where(TX_INPUT.SPENT_AT_SLOT.gt(spentOutput.getSpentAtSlot())
+                                        .and(TX_INPUT.SPENT_TX_HASH.eq(spentOutput.getSpentTxHash()))))
                                 .toList();
 
         dsl.batch(inserts).execute();
 
         if (isUnspentTableEnabled()) {
             Object token = new Object();
-            List<UtxoKey> keys = txInputs.stream()
-                    .map(txInput -> new UtxoKey(txInput.getTxHash(), txInput.getOutputIndex()))
-                    .toList();
-            keys.forEach(key -> pendingSpentKeys.put(key, token));
-            forgetIfRolledBack(() -> keys.forEach(key -> removeIfSame(pendingSpentKeys, key, token)));
+            Map<UtxoKey, Object> added = new HashMap<>();
+            for (TxInput input : txInputs)
+                added.put(new UtxoKey(input.getTxHash(), input.getOutputIndex()), token);
+            putPending(pendingSpentKeys, added);
         }
     }
 
@@ -420,17 +470,37 @@ public class UtxoStorageImpl implements UtxoStorage {
      * those rows, and the next commit would write outputs that are not in address_utxo or delete outputs that are still
      * unspent. A RollbackEvent clears them too, but not every such failure is followed by one before the next commit.
      */
-    private static void forgetIfRolledBack(Runnable forget) {
-        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive())
-            return;
-        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
-                new org.springframework.transaction.support.TransactionSynchronization() {
-                    @Override
-                    public void afterCompletion(int status) {
-                        if (status == STATUS_ROLLED_BACK)
-                            forget.run();
-                    }
-                });
+    private static <V> void putPending(Map<UtxoKey, V> pending, Map<UtxoKey, V> added) {
+        if (added.isEmpty()) return;
+        Map<UtxoKey, V> previous = new HashMap<>();
+        added.forEach((key, next) -> {
+            V old = pending.put(key, next);
+            if (old != null) previous.put(key, old);
+        });
+        PendingChanges.onRollback(() -> added.forEach((key, next) -> pending.computeIfPresent(key,
+                (k, current) -> current == next ? previous.get(key) : current)));
+    }
+
+    // A transaction can save the same key several times before rolling back. Undo the saves in reverse
+    // order so a different partition's committed but still pending placement is available to the next batch.
+    private static class PendingChanges implements TransactionSynchronization {
+        private final Deque<Runnable> undo = new ArrayDeque<>();
+
+        static void onRollback(Runnable action) {
+            if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
+            var changes = (PendingChanges) TransactionSynchronizationManager.getResource(PendingChanges.class);
+            if (changes == null) {
+                changes = new PendingChanges();
+                TransactionSynchronizationManager.bindSynchronizedResource(PendingChanges.class, changes);
+                TransactionSynchronizationManager.registerSynchronization(changes);
+            }
+            changes.undo.addFirst(action);
+        }
+
+        @Override
+        public void afterCompletion(int status) {
+            if (status == STATUS_ROLLED_BACK) undo.forEach(Runnable::run);
+        }
     }
 
     /** Removes the entry only if it is still the one put there (by identity), not a later save of the same key. */

@@ -4,7 +4,6 @@ import com.bloxbean.cardano.yaci.core.model.Era;
 import com.bloxbean.cardano.yaci.store.account.AccountStoreProperties;
 import com.bloxbean.cardano.yaci.store.account.service.AccountConfigService;
 import com.bloxbean.cardano.yaci.store.account.service.AddressBalanceSnapshotService;
-import com.bloxbean.cardano.yaci.store.account.service.BalanceSnapshotService;
 import com.bloxbean.cardano.yaci.store.account.service.MetricCollectorService;
 import com.bloxbean.cardano.yaci.store.account.storage.AccountBalanceStorage;
 import com.bloxbean.cardano.yaci.store.client.staking.StakingClient;
@@ -81,7 +80,7 @@ class AccountBalanceProcessorSaveTimeoutTest {
 
         processor = new AccountBalanceProcessor(accountBalanceStorage, mock(AccountBalanceHistoryCleanupHelper.class),
                 properties, mock(UtxoClient.class), mock(StakingClient.class), accountConfigService,
-                mock(BalanceSnapshotService.class), mock(AddressBalanceSnapshotService.class), new ParallelExecutor(),
+                mock(AddressBalanceSnapshotService.class), new ParallelExecutor(),
                 new DataSourceTransactionManager(dataSource), mock(MetricCollectorService.class), mock(EraService.class),
                 dataSource);
     }

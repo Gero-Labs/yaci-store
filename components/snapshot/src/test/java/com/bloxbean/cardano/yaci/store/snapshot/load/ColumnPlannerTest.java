@@ -227,7 +227,7 @@ class ColumnPlannerTest {
                 "version", "int64", "datum", "varchar", "properties", "varchar",
                 "validation_errors", "varchar",
                 "last_synced_at", "timestamp", "block_date", "date", "date", "date");
-        // V0_1700_1__init.sql, with V0_1700_2__validation_errors.sql
+        // V0_1700_1__init.sql, with V0_1700_2_1__validation_errors.sql
         Map<String, String> columns = source("policy_id", "character varying(56)",
                 "asset_name", "character varying(64)", "slot", "bigint", "tx_hash", "character varying(64)",
                 "tx_index", "integer", "label", "integer", "name", "text",

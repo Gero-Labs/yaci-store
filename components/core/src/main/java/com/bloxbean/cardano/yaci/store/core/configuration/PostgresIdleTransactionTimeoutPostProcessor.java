@@ -3,6 +3,8 @@ package com.bloxbean.cardano.yaci.store.core.configuration;
 import com.zaxxer.hikari.HikariDataSource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.core.Ordered;
+import org.springframework.core.PriorityOrdered;
 
 /**
  * Makes PostgreSQL end a session of the application's connection pool that stays idle inside an open transaction for
@@ -16,9 +18,13 @@ import org.springframework.beans.factory.config.BeanPostProcessor;
  *
  * <p>Applied through HikariCP's {@code connectionInitSql}, only to pools with a {@code jdbc:postgresql:} URL and only
  * when no {@code connectionInitSql} is configured. 0 or a negative value turns it off.
+ *
+ * <p>Hikari seals a pool's configuration once the pool starts, which happens on the first {@code getConnection()}.
+ * {@link DatabaseStartupWait} opens a connection in its {@code postProcessAfterInitialization}, so the setting is
+ * applied before initialization, and this post processor runs first among the others.
  */
 @Slf4j
-public class PostgresIdleTransactionTimeoutPostProcessor implements BeanPostProcessor {
+public class PostgresIdleTransactionTimeoutPostProcessor implements BeanPostProcessor, PriorityOrdered {
     public static final String PROPERTY = "store.db.idle-in-transaction-session-timeout-seconds";
     public static final long DEFAULT_SECONDS = 1800;
 
@@ -29,7 +35,12 @@ public class PostgresIdleTransactionTimeoutPostProcessor implements BeanPostProc
     }
 
     @Override
-    public Object postProcessAfterInitialization(Object bean, String beanName) {
+    public int getOrder() {
+        return Ordered.HIGHEST_PRECEDENCE;
+    }
+
+    @Override
+    public Object postProcessBeforeInitialization(Object bean, String beanName) {
         if (timeoutSeconds <= 0 || !(bean instanceof HikariDataSource dataSource))
             return bean;
 

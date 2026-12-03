@@ -1,3 +1,6 @@
+// Testcontainers 2.x from the Spring Boot BOM renamed its modules; keep the 1.x names like the other modules.
+ext['testcontainers.version'] = '1.21.4'
+
 dependencies {
     implementation 'org.apache.httpcomponents.client5:httpclient5:5.6.4'
     implementation 'org.apache.httpcomponents.core5:httpcore5:5.4.3'

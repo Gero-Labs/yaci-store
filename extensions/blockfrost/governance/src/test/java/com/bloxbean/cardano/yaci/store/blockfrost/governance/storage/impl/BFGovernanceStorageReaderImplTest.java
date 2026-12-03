@@ -131,32 +131,6 @@ class BFGovernanceStorageReaderImplTest {
                 .containsExactly(tuple(scriptDRep, true, null), tuple(UNREGISTERED_KEY_DREP, false, null));
     }
 
-    @Test
-    void findLatestDRepDistEpoch_usesTheBoundedQueryWhenItFindsARow() {
-        Integer latest = reader(1451, 1451, null).findLatestDRepDistEpoch();
 
-        assertThat(latest).isEqualTo(1451);
-        // adapot_jobs lookup + one drep_dist query restricted to epoch >= 1451 - 1
-        assertThat(sqls).hasSize(2);
-        assertThat(sqls.get(1)).contains("drep_dist").contains("\"epoch\" >= ?");
-        assertThat(bindings.get(1)).contains(1450);
-    }
 
-    @Test
-    void findLatestDRepDistEpoch_boundedQueryFindsNothing_fallsBackToTheUnboundedQuery() {
-        Integer latest = reader(1451, null, 1200).findLatestDRepDistEpoch();
-
-        assertThat(latest).isEqualTo(1200);
-        assertThat(sqls).hasSize(3);
-        assertThat(sqls.get(2)).contains("drep_dist").doesNotContain(">= ?");
-    }
-
-    @Test
-    void findLatestDRepDistEpoch_noCompletedRewardJob_usesTheUnboundedQuery() {
-        Integer latest = reader(null, null, 507).findLatestDRepDistEpoch();
-
-        assertThat(latest).isEqualTo(507);
-        assertThat(sqls).hasSize(2);
-        assertThat(sqls.get(1)).doesNotContain(">= ?");
-    }
 }

@@ -116,7 +116,7 @@ class BFAccountTransactionOrderingTest {
                 row("addr_a", "right", 10, 5), row("addr_z", "mixed", 20, 4),
                 row("addr_a", "mixed", 20, 4), row("addr_m", "mixed", 20, 4));
         assertPopulatedPages(order, 2, ordered(asc, order), null, null);
-        var totals = reader.getAddressesTotal(STAKE).orElseThrow();
+        var totals = reader.getAddressesTotal(STAKE);
         assertThat(totals.stakeAddress()).isEqualTo(STAKE);
         assertThat(totals.txCount()).isEqualTo(3);
         assertThat(totals.receivedSum()).isEqualTo(Map.of("lovelace", BigInteger.valueOf(500), TOKEN, BigInteger.valueOf(32)));

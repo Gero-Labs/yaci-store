@@ -47,7 +47,7 @@ class BFAssetNonzeroMintEventsTest {
         connection = DriverManager.getConnection(PG.getJdbcUrl(), PG.getUsername(), PG.getPassword());
         dsl = DSL.using(connection, SQLDialect.POSTGRES);
         schema(dsl);
-        reader = new BFAssetStorageReaderImpl(dsl);
+        reader = new BFAssetStorageReaderImpl(dsl, false);
     }
 
     @AfterEach
@@ -144,7 +144,7 @@ class BFAssetNonzeroMintEventsTest {
             DSLContext db = DSL.using(h2, SQLDialect.H2);
             schema(db);
             List<BFAssetHistory> expected = pageFixture(db);
-            var fallback = new BFAssetStorageReaderImpl(db);
+            var fallback = new BFAssetStorageReaderImpl(db, false);
             assertEveryPage(fallback, expected, 100);
             assertThat(fallback.findAssetInfo(UNIT).orElseThrow().mintOrBurnCount()).isEqualTo(253);
             assertThat(db.fetchOne("select count(*) from assets").get(0, Integer.class)).isEqualTo(255);

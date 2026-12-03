@@ -1,0 +1,78 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.bloxbean.cardano",
+    "module": "yaci-events-core",
+    "version": "0.5.0-pre17-gero1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.slf4j",
+          "module": "slf4j-api",
+          "version": {
+            "requires": "2.0.11"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "yaci-events-core-0.5.0-pre17-gero1.jar",
+          "url": "yaci-events-core-0.5.0-pre17-gero1.jar",
+          "size": 27862,
+          "sha512": "da7a760230b8d8a35c20a634cc4456e7d5c9db91ed0132e3b75f4f62fe04c9e01d22cdc3b1f5f4ac27e1a78465a80ebecf2bef86c5926a6872150f17aad2fc64",
+          "sha256": "a3e4575413fdd9218fa3d1468b617bc4ca2cf08f2477d3577795a6d4037657bf",
+          "sha1": "c6326aa9a51a715379bf190d1f9595082217333a",
+          "md5": "1d29a1f2b36e271420300e91e69e0d38"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "org.slf4j",
+          "module": "slf4j-api",
+          "version": {
+            "requires": "2.0.11"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "yaci-events-core-0.5.0-pre17-gero1.jar",
+          "url": "yaci-events-core-0.5.0-pre17-gero1.jar",
+          "size": 27862,
+          "sha512": "da7a760230b8d8a35c20a634cc4456e7d5c9db91ed0132e3b75f4f62fe04c9e01d22cdc3b1f5f4ac27e1a78465a80ebecf2bef86c5926a6872150f17aad2fc64",
+          "sha256": "a3e4575413fdd9218fa3d1468b617bc4ca2cf08f2477d3577795a6d4037657bf",
+          "sha1": "c6326aa9a51a715379bf190d1f9595082217333a",
+          "md5": "1d29a1f2b36e271420300e91e69e0d38"
+        }
+      ]
+    }
+  ]
+}

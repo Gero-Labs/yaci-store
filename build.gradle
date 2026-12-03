@@ -65,6 +65,20 @@ subprojects {
     }
 
     repositories {
+        // Gero builds of yaci (versions ending -geroN) live in this tree, built from the matching
+        // gero-<version> tag of github.com/Gero-Labs/yaci. Only this repository may serve them.
+        // See third-party/maven/README.md.
+        exclusiveContent {
+            forRepository {
+                maven {
+                    name = 'geroThirdParty'
+                    url = rootProject.file('third-party/maven')
+                }
+            }
+            filter {
+                includeVersionByRegex('com\\.bloxbean\\.cardano', 'yaci(-core|-helper|-events-core)?', '.*-gero\\d+')
+            }
+        }
         mavenLocal()
         mavenCentral()
         maven {

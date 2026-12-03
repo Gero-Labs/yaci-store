@@ -1,0 +1,113 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.bloxbean.cardano",
+    "module": "yaci-core",
+    "version": "0.5.0-pre17-gero1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.4.1"
+    }
+  },
+  "variants": [
+    {
+      "name": "apiElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "org.slf4j",
+          "module": "slf4j-api",
+          "version": {
+            "requires": "2.0.11"
+          }
+        },
+        {
+          "group": "co.nstant.in",
+          "module": "cbor",
+          "version": {
+            "requires": "0.9"
+          }
+        },
+        {
+          "group": "com.bloxbean.cardano",
+          "module": "cardano-client-core",
+          "version": {
+            "requires": "0.8.0-pre8"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "yaci-core-0.5.0-pre17-gero1.jar",
+          "url": "yaci-core-0.5.0-pre17-gero1.jar",
+          "size": 1381597,
+          "sha512": "210797392a580ebd12cba36908177e313b15ab9c0fa384a05d3a5bae7757a70e1cf3ce9752f1a9651cb32556b048bc897e10624bc8256bc47879eec71d6d887a",
+          "sha256": "f408ab941563d0fa512624334ee747b40634e23c012c7975f84baff05323789d",
+          "sha1": "dc1aa28ee67ae4627ce042760d7e62743fb03ab6",
+          "md5": "85c8cb73f67570114f7cddc7c7a90b3a"
+        }
+      ]
+    },
+    {
+      "name": "runtimeElements",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.jvm.version": 25,
+        "org.gradle.libraryelements": "jar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "io.netty",
+          "module": "netty-all",
+          "version": {
+            "requires": "4.1.131.Final"
+          }
+        },
+        {
+          "group": "org.slf4j",
+          "module": "slf4j-api",
+          "version": {
+            "requires": "2.0.11"
+          }
+        },
+        {
+          "group": "co.nstant.in",
+          "module": "cbor",
+          "version": {
+            "requires": "0.9"
+          }
+        },
+        {
+          "group": "com.bloxbean.cardano",
+          "module": "cardano-client-core",
+          "version": {
+            "requires": "0.8.0-pre8"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "yaci-core-0.5.0-pre17-gero1.jar",
+          "url": "yaci-core-0.5.0-pre17-gero1.jar",
+          "size": 1381597,
+          "sha512": "210797392a580ebd12cba36908177e313b15ab9c0fa384a05d3a5bae7757a70e1cf3ce9752f1a9651cb32556b048bc897e10624bc8256bc47879eec71d6d887a",
+          "sha256": "f408ab941563d0fa512624334ee747b40634e23c012c7975f84baff05323789d",
+          "sha1": "dc1aa28ee67ae4627ce042760d7e62743fb03ab6",
+          "md5": "85c8cb73f67570114f7cddc7c7a90b3a"
+        }
+      ]
+    }
+  ]
+}

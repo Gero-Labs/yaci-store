@@ -1,5 +1,5 @@
 -- address_utxo_unspent: the outputs of address_utxo that are not spent (no tx_input row).
--- Filled only when store.utxo.unspent-table-enabled=true, by UnspentUtxoTableProcessor at
+-- Filled only when store.utxo.unspent-table-enabled=true, after UtxoProcessor flushes
 -- each commit; see UnspentUtxoTableService. Same columns and key as address_utxo.
 create table address_utxo_unspent
 (

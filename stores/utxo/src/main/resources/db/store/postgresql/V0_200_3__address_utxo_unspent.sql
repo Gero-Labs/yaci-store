@@ -1,5 +1,5 @@
 -- address_utxo_unspent: the outputs of address_utxo that are not spent (no tx_input row).
--- Filled only when store.utxo.unspent-table-enabled=true, by UnspentUtxoTableProcessor at
+-- Filled only when store.utxo.unspent-table-enabled=true, after UtxoProcessor flushes
 -- each commit; see UnspentUtxoTableService. Same columns and key as address_utxo.
 -- On mainnet it holds about 11M rows against address_utxo's ~355M, so reads that need an
 -- address's or an asset's current outputs no longer anti-join their whole history.

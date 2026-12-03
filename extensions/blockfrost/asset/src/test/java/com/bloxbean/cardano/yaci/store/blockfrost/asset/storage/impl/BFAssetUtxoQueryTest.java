@@ -1,5 +1,7 @@
 package com.bloxbean.cardano.yaci.store.blockfrost.asset.storage.impl;
 
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+
 import com.bloxbean.cardano.yaci.store.blockfrost.asset.controller.BFAssetController;
 import com.bloxbean.cardano.yaci.store.blockfrost.asset.service.BFAssetService;
 import com.bloxbean.cardano.yaci.store.blockfrost.asset.storage.BFAssetQueryDeadline;
@@ -72,7 +74,9 @@ class BFAssetUtxoQueryTest {
         dsl.execute("insert into tx_input values ('spent',0)");
         mvc = MockMvcBuilders.standaloneSetup(new BFAssetController(
                 new BFAssetService(new BFAssetStorageReaderImpl(dsl, false))))
-                .addPlaceholderValue("blockfrost.apiPrefix", "/api/v1/blockfrost").build();
+                .addPlaceholderValue("blockfrost.apiPrefix", "/api/v1/blockfrost")
+                // The application serializes with Jackson 2 (spring.http.converters.preferred-json-mapper).
+                .setMessageConverters(new MappingJackson2HttpMessageConverter()).build();
     }
 
     @AfterEach

@@ -42,6 +42,9 @@ class BFGovernanceStorageReaderImplDbErrorTest {
                 throw new SQLException("canceling statement due to lock timeout", "55P03");
             if (sql.contains("all_dreps"))
                 return answer(dRepRow());
+            // The Gero DRep list pages first chain references (registrations, delegations, votes).
+            if (sql.contains("first_reference"))
+                return answer(firstReferenceRow());
             if (sql.contains("from \"gov_action_proposal\"") && !sql.contains("gov_action_proposal_status"))
                 return answer(proposalRow());
             return answer(CTX.newResult(DSL.field(DSL.name("v"), Integer.class)));
@@ -91,6 +94,18 @@ class BFGovernanceStorageReaderImplDbErrorTest {
         Result<Record> result = CTX.newResult(fields);
         Record r = CTX.newRecord(fields);
         r.fromArray(KEY_DREP_HASH, KEY_DREP, "ACTIVE", 646, "ADDR_KEYHASH");
+        result.add(r);
+        return result;
+    }
+
+    private static Result<Record> firstReferenceRow() {
+        List<Field<?>> fields = List.of(
+                DSL.field(DSL.name("identity_hash"), String.class),
+                DSL.field(DSL.name("identity_type"), String.class),
+                DSL.field(DSL.name("known_id"), String.class));
+        Result<Record> result = CTX.newResult(fields);
+        Record r = CTX.newRecord(fields);
+        r.fromArray(KEY_DREP_HASH, "ADDR_KEYHASH", KEY_DREP);
         result.add(r);
         return result;
     }

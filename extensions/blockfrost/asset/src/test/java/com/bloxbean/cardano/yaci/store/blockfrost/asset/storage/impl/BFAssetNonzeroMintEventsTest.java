@@ -58,7 +58,7 @@ class BFAssetNonzeroMintEventsTest {
     private static void schema(DSLContext db) {
         db.execute("drop table if exists assets, transaction, address_utxo, tx_input");
         db.execute("create table assets(tx_hash varchar(64),unit varchar(120),policy varchar(56),"
-                + "asset_name varchar(255),fingerprint varchar(100),mint_type varchar(10),quantity bigint,slot bigint)");
+                + "asset_name varchar(255),fingerprint varchar(100),mint_type varchar(10),quantity bigint,slot bigint,tx_index int)");
         db.execute("create table transaction(tx_hash varchar(64) primary key,tx_index int,slot bigint)");
         db.execute("create table address_utxo(tx_hash varchar(64),output_index smallint,slot bigint,tx_index int,"
                 + "block_hash varchar(64),block bigint,block_time bigint,owner_addr varchar(500),owner_addr_full text,"
@@ -69,8 +69,9 @@ class BFAssetNonzeroMintEventsTest {
 
     private static void event(DSLContext db, String unit, String hash, long slot, int index, BigInteger amount) {
         db.execute("insert into transaction values (?,?,?)", hash, index, slot);
-        db.execute("insert into assets values (?,?,?,'DJED','asset-fingerprint',?,?,?)",
-                hash, unit, unit.substring(0, 56), amount.signum() > 0 ? "MINT" : "BURN", amount, slot);
+        // beta6 stores the transaction's position on the assets row (V0_700_2).
+        db.execute("insert into assets values (?,?,?,'DJED','asset-fingerprint',?,?,?,?)",
+                hash, unit, unit.substring(0, 56), amount.signum() > 0 ? "MINT" : "BURN", amount, slot, index);
     }
 
     @Test

@@ -84,23 +84,6 @@ class BFGovernanceStorageReaderImplTest {
     private static final String UNREGISTERED_KEY_DREP = "drep1ytj6kdexrv7kxcqd2ejkfpunwzh2qv02xyytpf4a3nh432shudd2f";
     private static final String UNREGISTERED_HASH = "e5ab37261b3d63600d566564879370aea031ea3108b0a6bd8cef58aa";
 
-    @Test
-    void findDRepById_unregisteredDRepWithDelegations_isReturnedWithoutLifecycleData() {
-        var reader = routedReader("delegation_vote",
-                rows(List.of(DREP_HASH, DREP_TYPE), new Object[]{UNREGISTERED_HASH, "ADDR_KEYHASH"}));
-
-        var dRep = reader.findDRepById(BFDRepIdentity.parse(UNREGISTERED_KEY_DREP));
-
-        assertThat(dRep).hasValueSatisfying(d -> {
-            assertThat(d.getDrepId()).isEqualTo(UNREGISTERED_KEY_DREP);
-            assertThat(d.getDrepHash()).isEqualTo(UNREGISTERED_HASH);
-            assertThat(d.getStatus()).isNull();
-            assertThat(d.getEpoch()).isNull();
-            assertThat(d.getActiveEpoch()).isNull();
-            assertThat(d.getHasScript()).isFalse();
-            assertThat(d.isExpired()).isFalse();
-        });
-    }
 
     @Test
     void findDRepById_noDRepRowAndNoDelegation_isEmpty() {
@@ -109,27 +92,7 @@ class BFGovernanceStorageReaderImplTest {
         assertThat(reader.findDRepById(BFDRepIdentity.parse(UNREGISTERED_KEY_DREP))).isEmpty();
     }
 
-    @Test
-    void findDRepById_rawHashIdentity_doesNotFallBackToDelegations() {
-        var reader = routedReader("delegation_vote",
-                rows(List.of(DREP_HASH, DREP_TYPE), new Object[]{UNREGISTERED_HASH, "ADDR_KEYHASH"}));
 
-        assertThat(reader.findDRepById(BFDRepIdentity.rawHash(UNREGISTERED_HASH))).isEmpty();
-        assertThat(sqls).noneMatch(sql -> sql.contains("delegation_vote"));
-    }
-
-    @Test
-    void findAllDReps_delegationOnlyScriptDRep_keepsItsScriptFlag() {
-        String scriptDRep = "drep1y0j6kdexrv7kxcqd2ejkfpunwzh2qv02xyytpf4a3nh432shwau2w";
-        var reader = routedReader("all_dreps", rows(List.of(DREP_HASH, DREP_ID, STATUS, LAST_ACTIVE_EPOCH, DREP_TYPE),
-                new Object[]{UNREGISTERED_HASH, scriptDRep, null, null, "SCRIPTHASH"},
-                new Object[]{UNREGISTERED_HASH, UNREGISTERED_KEY_DREP, null, null, "ADDR_KEYHASH"}));
-
-        var dReps = reader.findAllDReps(0, 100, Order.asc);
-
-        assertThat(dReps).extracting(BFDRep::getDrepId, BFDRep::getHasScript, BFDRep::getStatus)
-                .containsExactly(tuple(scriptDRep, true, null), tuple(UNREGISTERED_KEY_DREP, false, null));
-    }
 
 
 

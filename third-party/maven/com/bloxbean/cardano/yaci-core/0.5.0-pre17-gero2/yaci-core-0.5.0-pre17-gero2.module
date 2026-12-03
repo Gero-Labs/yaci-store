@@ -3,7 +3,7 @@
   "component": {
     "group": "com.bloxbean.cardano",
     "module": "yaci-core",
-    "version": "0.5.0-pre17-gero1",
+    "version": "0.5.0-pre17-gero2",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -48,13 +48,13 @@
       ],
       "files": [
         {
-          "name": "yaci-core-0.5.0-pre17-gero1.jar",
-          "url": "yaci-core-0.5.0-pre17-gero1.jar",
-          "size": 1381597,
-          "sha512": "210797392a580ebd12cba36908177e313b15ab9c0fa384a05d3a5bae7757a70e1cf3ce9752f1a9651cb32556b048bc897e10624bc8256bc47879eec71d6d887a",
-          "sha256": "f408ab941563d0fa512624334ee747b40634e23c012c7975f84baff05323789d",
-          "sha1": "dc1aa28ee67ae4627ce042760d7e62743fb03ab6",
-          "md5": "85c8cb73f67570114f7cddc7c7a90b3a"
+          "name": "yaci-core-0.5.0-pre17-gero2.jar",
+          "url": "yaci-core-0.5.0-pre17-gero2.jar",
+          "size": 1381680,
+          "sha512": "cecaa7f9f59a6ac58644b9f2e5ad6eb1b2cefeb4dbd0fcb6bbdecf938e743d1c5ada1c9afba4ed71824147c236d9bc01e18bb45b0da6247ba74b184871989544",
+          "sha256": "ab4fb3101c7f77f1386da9b0317efd0ee17842c37a603ffc0a001025cd8608cb",
+          "sha1": "8c072df05befc3ce928e16cdfd80eee4515c4d46",
+          "md5": "980442651ef4c7f3419a820a19d97776"
         }
       ]
     },
@@ -99,13 +99,13 @@
       ],
       "files": [
         {
-          "name": "yaci-core-0.5.0-pre17-gero1.jar",
-          "url": "yaci-core-0.5.0-pre17-gero1.jar",
-          "size": 1381597,
-          "sha512": "210797392a580ebd12cba36908177e313b15ab9c0fa384a05d3a5bae7757a70e1cf3ce9752f1a9651cb32556b048bc897e10624bc8256bc47879eec71d6d887a",
-          "sha256": "f408ab941563d0fa512624334ee747b40634e23c012c7975f84baff05323789d",
-          "sha1": "dc1aa28ee67ae4627ce042760d7e62743fb03ab6",
-          "md5": "85c8cb73f67570114f7cddc7c7a90b3a"
+          "name": "yaci-core-0.5.0-pre17-gero2.jar",
+          "url": "yaci-core-0.5.0-pre17-gero2.jar",
+          "size": 1381680,
+          "sha512": "cecaa7f9f59a6ac58644b9f2e5ad6eb1b2cefeb4dbd0fcb6bbdecf938e743d1c5ada1c9afba4ed71824147c236d9bc01e18bb45b0da6247ba74b184871989544",
+          "sha256": "ab4fb3101c7f77f1386da9b0317efd0ee17842c37a603ffc0a001025cd8608cb",
+          "sha1": "8c072df05befc3ce928e16cdfd80eee4515c4d46",
+          "md5": "980442651ef4c7f3419a820a19d97776"
         }
       ]
     }

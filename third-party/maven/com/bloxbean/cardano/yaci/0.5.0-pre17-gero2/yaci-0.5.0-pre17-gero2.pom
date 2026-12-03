@@ -9,7 +9,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.bloxbean.cardano</groupId>
   <artifactId>yaci</artifactId>
-  <version>0.5.0-pre17-gero1</version>
+  <version>0.5.0-pre17-gero2</version>
   <name>yaci</name>
   <description>Yaci - A Cardano mini-protocol implementation in Java</description>
   <url>https://github.com/bloxbean/yaci</url>
@@ -34,19 +34,19 @@
     <dependency>
       <groupId>com.bloxbean.cardano</groupId>
       <artifactId>yaci-core</artifactId>
-      <version>0.5.0-pre17-gero1</version>
+      <version>0.5.0-pre17-gero2</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>com.bloxbean.cardano</groupId>
       <artifactId>yaci-helper</artifactId>
-      <version>0.5.0-pre17-gero1</version>
+      <version>0.5.0-pre17-gero2</version>
       <scope>compile</scope>
     </dependency>
     <dependency>
       <groupId>com.bloxbean.cardano</groupId>
       <artifactId>yaci-events-core</artifactId>
-      <version>0.5.0-pre17-gero1</version>
+      <version>0.5.0-pre17-gero2</version>
       <scope>compile</scope>
     </dependency>
   </dependencies>

@@ -3,7 +3,7 @@
   "component": {
     "group": "com.bloxbean.cardano",
     "module": "yaci-helper",
-    "version": "0.5.0-pre17-gero1",
+    "version": "0.5.0-pre17-gero2",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -35,7 +35,7 @@
           "group": "com.bloxbean.cardano",
           "module": "yaci-core",
           "version": {
-            "requires": "0.5.0-pre17-gero1"
+            "requires": "0.5.0-pre17-gero2"
           }
         },
         {
@@ -48,8 +48,8 @@
       ],
       "files": [
         {
-          "name": "yaci-helper-0.5.0-pre17-gero1.jar",
-          "url": "yaci-helper-0.5.0-pre17-gero1.jar",
+          "name": "yaci-helper-0.5.0-pre17-gero2.jar",
+          "url": "yaci-helper-0.5.0-pre17-gero2.jar",
           "size": 198846,
           "sha512": "91c5a9f911ccee6f0bbec27a6570bbbbf2162b8428830266d486bf6b9ededbb43e80391c6157bb464d5a022c5e9def644f4a9f9d505aa97012d2bc7f8352c7b1",
           "sha256": "70eca3470946710c65a6826bca3292a60591492073f6569845725ae52fe52abd",
@@ -86,7 +86,7 @@
           "group": "com.bloxbean.cardano",
           "module": "yaci-core",
           "version": {
-            "requires": "0.5.0-pre17-gero1"
+            "requires": "0.5.0-pre17-gero2"
           }
         },
         {
@@ -99,8 +99,8 @@
       ],
       "files": [
         {
-          "name": "yaci-helper-0.5.0-pre17-gero1.jar",
-          "url": "yaci-helper-0.5.0-pre17-gero1.jar",
+          "name": "yaci-helper-0.5.0-pre17-gero2.jar",
+          "url": "yaci-helper-0.5.0-pre17-gero2.jar",
           "size": 198846,
           "sha512": "91c5a9f911ccee6f0bbec27a6570bbbbf2162b8428830266d486bf6b9ededbb43e80391c6157bb464d5a022c5e9def644f4a9f9d505aa97012d2bc7f8352c7b1",
           "sha256": "70eca3470946710c65a6826bca3292a60591492073f6569845725ae52fe52abd",

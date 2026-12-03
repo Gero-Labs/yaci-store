@@ -3,7 +3,7 @@
   "component": {
     "group": "com.bloxbean.cardano",
     "module": "yaci-events-core",
-    "version": "0.5.0-pre17-gero1",
+    "version": "0.5.0-pre17-gero2",
     "attributes": {
       "org.gradle.status": "release"
     }
@@ -34,8 +34,8 @@
       ],
       "files": [
         {
-          "name": "yaci-events-core-0.5.0-pre17-gero1.jar",
-          "url": "yaci-events-core-0.5.0-pre17-gero1.jar",
+          "name": "yaci-events-core-0.5.0-pre17-gero2.jar",
+          "url": "yaci-events-core-0.5.0-pre17-gero2.jar",
           "size": 27862,
           "sha512": "da7a760230b8d8a35c20a634cc4456e7d5c9db91ed0132e3b75f4f62fe04c9e01d22cdc3b1f5f4ac27e1a78465a80ebecf2bef86c5926a6872150f17aad2fc64",
           "sha256": "a3e4575413fdd9218fa3d1468b617bc4ca2cf08f2477d3577795a6d4037657bf",
@@ -64,8 +64,8 @@
       ],
       "files": [
         {
-          "name": "yaci-events-core-0.5.0-pre17-gero1.jar",
-          "url": "yaci-events-core-0.5.0-pre17-gero1.jar",
+          "name": "yaci-events-core-0.5.0-pre17-gero2.jar",
+          "url": "yaci-events-core-0.5.0-pre17-gero2.jar",
           "size": 27862,
           "sha512": "da7a760230b8d8a35c20a634cc4456e7d5c9db91ed0132e3b75f4f62fe04c9e01d22cdc3b1f5f4ac27e1a78465a80ebecf2bef86c5926a6872150f17aad2fc64",
           "sha256": "a3e4575413fdd9218fa3d1468b617bc4ca2cf08f2477d3577795a6d4037657bf",

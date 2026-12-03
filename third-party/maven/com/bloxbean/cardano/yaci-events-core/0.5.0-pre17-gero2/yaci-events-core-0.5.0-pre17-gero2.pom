@@ -8,10 +8,10 @@
   <!-- do_not_remove: published-with-gradle-metadata -->
   <modelVersion>4.0.0</modelVersion>
   <groupId>com.bloxbean.cardano</groupId>
-  <artifactId>yaci-helper</artifactId>
-  <version>0.5.0-pre17-gero1</version>
-  <name>Yaci Helper</name>
-  <description>Yaci Helper - Helper module for Yaci (A Cardano mini-protocol implementation in Java)</description>
+  <artifactId>yaci-events-core</artifactId>
+  <version>0.5.0-pre17-gero2</version>
+  <name>Yaci Events Core</name>
+  <description>Framework-agnostic event SPI and SimpleEventBus for Yaci</description>
   <url>https://github.com/bloxbean/yaci</url>
   <licenses>
     <license>
@@ -36,24 +36,6 @@
       <artifactId>slf4j-api</artifactId>
       <version>2.0.11</version>
       <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.bloxbean.cardano</groupId>
-      <artifactId>yaci-core</artifactId>
-      <version>0.5.0-pre17-gero1</version>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>io.projectreactor</groupId>
-      <artifactId>reactor-core</artifactId>
-      <version>3.6.10</version>
-      <scope>compile</scope>
-    </dependency>
-    <dependency>
-      <groupId>com.bloxbean.cardano</groupId>
-      <artifactId>cardano-client-core</artifactId>
-      <version>0.8.0-pre8</version>
-      <scope>runtime</scope>
     </dependency>
   </dependencies>
 </project>

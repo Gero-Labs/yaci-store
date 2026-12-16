@@ -177,7 +177,7 @@ public class CompatWorker implements SmartLifecycle {
         t.interrupt();
         try {
             t.join(STOP_TIMEOUT.toMillis());
-        } catch (InterruptedException e) {
+        } catch (InterruptedException _) {
             Thread.currentThread().interrupt();
         }
         if (t.isAlive()) {
@@ -213,7 +213,7 @@ public class CompatWorker implements SmartLifecycle {
                     }
                     try {
                         failed(t, stopSignal);
-                    } catch (Throwable inHandler) {
+                    } catch (Throwable _) {
                         // last resort: the handler itself failed (an Error while logging or recording); keep the thread
                         setStatus(WorkerStatus.State.RETRYING, describe(t));
                         await(stopSignal, MAX_BACKOFF);
@@ -245,7 +245,11 @@ public class CompatWorker implements SmartLifecycle {
             String previous = status.lastError();
             setStatus(WorkerStatus.State.BUILDING_INDEXES, LOCK_HELD.equals(previous) ? null : previous);
             WatchList.of(properties); // validates the watch list; the installer validates the names
+            // before installing: a second schema's first install would reset this database's one checkpoint row
+            checkpoints.claim();
             installer.install();
+            // again after: a first install (V1) deletes the row, and the claim with it
+            checkpoints.claim();
             installed = true;
         }
         if (!indexesReady) {
@@ -315,8 +319,9 @@ public class CompatWorker implements SmartLifecycle {
         setStatus(WorkerStatus.State.RETRYING, error);
         log.warn("dbsync-compat: worker iteration failed, retrying in {}: {}", backoff, error, t);
         // store_state belongs to the lock holder: a process without the lock (a standby that could not even
-        // try it) must not mark the active instance's row, which would never clear it
-        if (lock.held()) {
+        // try it) must not mark the active instance's row, which would never clear it; nor must a worker whose schema
+        // does not own the row
+        if (lock.held() && !(t instanceof SchemaConflictException)) {
             try {
                 checkpoints.recordError(error);
                 errorMayBeStored = true;

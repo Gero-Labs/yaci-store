@@ -30,6 +30,7 @@ public class DbSyncCompatStarterProperties {
     @Setter
     public static final class Worker {
         private int batchBlocks = 500;
+        private Duration batchPause = Duration.ZERO;
         private Duration retryBackoff = Duration.ofSeconds(30);
     }
 

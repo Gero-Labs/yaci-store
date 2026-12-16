@@ -34,8 +34,9 @@ import java.util.concurrent.atomic.AtomicLong;
  *     meanwhile), so nothing advances before an added identifier is backfilled;</li>
  *     <li>{@link RangeProcessor#process} up to {@code min(checkpoint + batch, cursor_)} — never past yaci's committed
  *     block;</li>
- *     <li>loop at once while behind; at yaci's block, sleep until woken ({@link WakeUpListener}) or the idle wait
- *     (5 s) passes.</li>
+ *     <li>loop while behind, at once or, while at least a full batch is still behind, after {@code worker.batch-pause}
+ *     (zero by default; stop() ends it, a wake-up does not); at yaci's block, sleep until woken
+ *     ({@link WakeUpListener}) or the idle wait (5 s) passes.</li>
  * </ol>
  * No exception leaves the loop. {@link ChainMovedException} (yaci rolled back between the check and the batch) and
  * Postgres serialization failures are retried at once, a bounded number of times in a row; anything else is recorded
@@ -69,6 +70,7 @@ public class CompatWorker implements SmartLifecycle {
     private final CursorReader cursor;
     private final int batchBlocks;
     private final Duration initialBackoff;
+    private final Duration batchPause;
 
     private final Semaphore wake = new Semaphore(0);
     private final AtomicLong wakeUps = new AtomicLong();
@@ -107,6 +109,8 @@ public class CompatWorker implements SmartLifecycle {
         Duration b = properties.getWorkerRetryBackoff();
         this.initialBackoff = b == null || b.isNegative() || b.isZero() ? Duration.ofSeconds(30) : b;
         this.backoff = initialBackoff;
+        Duration p = properties.getWorkerBatchPause();
+        this.batchPause = p == null || p.isNegative() ? Duration.ZERO : p;
     }
 
     public WorkerStatus status() {
@@ -154,7 +158,8 @@ public class CompatWorker implements SmartLifecycle {
         thread = new Thread(() -> run(signal), "dbsync-compat-worker");
         thread.setDaemon(true);
         thread.start();
-        log.info("dbsync-compat: worker started (batch {} blocks, retry backoff {})", batchBlocks, initialBackoff);
+        log.info("dbsync-compat: worker started (batch {} blocks, batch pause {}, retry backoff {})", batchBlocks,
+                batchPause, initialBackoff);
     }
 
     @Override
@@ -199,6 +204,8 @@ public class CompatWorker implements SmartLifecycle {
                 try {
                     if (iterate()) {
                         idle();
+                    } else if (shouldPause()) {
+                        await(stopSignal, batchPause);
                     }
                 } catch (Throwable t) {
                     if (!running) {
@@ -279,6 +286,12 @@ public class CompatWorker implements SmartLifecycle {
         status = new WorkerStatus(lag == 0 ? WorkerStatus.State.CURRENT : WorkerStatus.State.CATCHING_UP,
                 cp.block(), lag, null);
         return lag == 0;
+    }
+
+    /** After a batch that left at least a full batch behind, with a pause configured. */
+    private boolean shouldPause() {
+        WorkerStatus s = status;
+        return !batchPause.isZero() && s.state() == WorkerStatus.State.CATCHING_UP && s.lagBlocks() >= batchBlocks;
     }
 
     private void succeeded() {
